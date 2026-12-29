@@ -1,192 +1,98 @@
-# 🩺 Détection d'Anomalies Médicales
+# Medical Anomaly Detection System
 
-Ce projet a pour objectif de détecter des **anomalies médicales (maladies)** à partir de **symptômes patients**, en utilisant un modèle de Machine Learning basé sur un **Random Forest**.
+Web application that suggests a possible condition, among 41, from symptoms described in free text in French or English.
 
----
+> Academic project. It does not provide a medical diagnosis and must not replace a doctor.
 
-## 🚀 Installation et Exécution du Projet
+## How it works
 
-### 1️⃣ Cloner le dépôt
+1. The user describes symptoms in a sentence.
+2. The text is matched against 133 known symptoms, using their English names and a dictionary of French synonyms.
+3. A Random Forest model predicts the condition from the symptoms found.
+4. The application returns the prediction, its confidence and a short piece of advice.
+
+## Installation
+
+Requirements: Python 3.11.
 
 ```bash
-git clone https://github.com/youssef-mseddi/AnomalyDetectionSystem.git
-cd AnomalyDetectionSystem
-2️⃣ Lancer le backend
-Le backend contient le serveur principal de prédiction.
-Depuis la racine du projet :
+git clone https://github.com/youssef-mseddi/Medical-Anomaly-Detection-System.git
+cd Medical-Anomaly-Detection-System
+python -m venv .venv
+```
 
+Activate the environment:
+
+```bash
+# Windows (PowerShell)
+.venv\Scripts\Activate.ps1
+
+# Linux / macOS
+source .venv/bin/activate
+```
+
+Install the dependencies and start the application:
+
+```bash
 cd backend
-## Prérequis
-
-- Python 3.11.9
-
 pip install -r requirements.txt
-cd training 
-python train_model.py
-cd ..
-cd backend
 python app.py
-Le serveur se lance ensuite sur :
+```
 
-http://127.0.0.1:5000/
-3️⃣ Utilisation de l'API
-Une fois lancé, le serveur permet d’envoyer des symptômes et d’obtenir une prédiction de maladie.
-Exemple de requête avec curl :
+The application opens at http://localhost:5001. The trained model is included, so no training is needed.
 
+## API
 
-curl -X POST http://127.0.0.1:5000/predict \
+| Endpoint | Role |
+|---|---|
+| `GET /health` | Check that the model is loaded |
+| `POST /predict` | Predict a condition from a text |
+
+Example request:
+
+```bash
+curl -X POST http://localhost:5001/predict \
      -H "Content-Type: application/json" \
-     -d '{"fever": 1, "cough": 0, "fatigue": 1}'
-Réponse attendue :
+     -d '{"text": "high fever, chills, vomiting, headache, sweating, muscle pain"}'
+```
+
+Response, shortened (`probabilities` and `clean_text` are also returned):
+
+```json
 {
-  "prediction": "Grippe"
+  "prediction": "Malaria",
+  "confidence": 0.90,
+  "solution": "Consulter un médecin pour un test sanguin et traitement antipaludéen."
 }
-🧠 À propos du modèle
-Modèle : RandomForestClassifier
+```
 
-Bruit ajouté sur X et y pour réduire le surapprentissage
+## Training experiments and MeSH ontology
 
-Cross-validation 5-fold pour évaluer la robustesse
+`training/train_model.py` explores ways to make the model more robust:
 
-Accuracy réaliste (inférieure à 1.0)
+- **MeSH ontology:** conditions are linked to MeSH concepts, and features are computed from their position in the hierarchy with owlready2.
+- **Feature selection:** variance threshold, then mutual information.
+- **Gaussian noise** added to the training data to reduce overfitting.
 
+These experiments are separate from the application, which uses a Random Forest trained on symptoms only. The ontology file `training/data/mesh.owl` is not included in the repository. Without it, the ontology features are set to zero and removed by the feature selection.
 
-🩺 Symptômes généraux
+## Project structure
 
-Le patient ressent des frissons ou des tremblements.
+| Path | Role |
+|---|---|
+| `backend/app.py` | Flask server and API |
+| `backend/anomaly_model.py` | Text matching and prediction |
+| `backend/symptom_mapping.py` | French synonyms for the symptoms |
+| `backend/frontend/` | Web interface |
+| `backend/models/` | Model used by the application |
+| `training/` | Datasets, training script and experimental models |
 
-Le patient présente une fatigue persistante.
+## Technologies
 
-Le patient a des maux de tête fréquents.
+Python, Scikit-learn, Flask, owlready2, HTML, JavaScript
 
-Le patient souffre de perte d’appétit.
+## Limitations
 
-Le patient a de la fièvre ou une fièvre élevée.
-
-Le patient ressent une sueur excessive.
-
-Le patient présente une déshydratation.
-
-Le patient souffre de nausées ou de vomissements.
-
-Le patient rapporte une perte de poids ou un gain de poids inhabituel.
-
-Le patient se sent léthargique ou épuisé.
-
-Le patient a un rythme cardiaque rapide (palpitations).
-
-Le patient ressent une douleur abdominale ou stomacale.
-
-😷 Symptômes respiratoires
-
-Le patient a une toux persistante.
-
-Le patient souffre de difficultés à respirer (essoufflement).
-
-Le patient a une irritation de la gorge ou une gorge sèche.
-
-Le patient présente une congestion nasale ou un nez qui coule.
-
-Le patient a des éternuements fréquents.
-
-Le patient se plaint de mucus ou de crachats (phlegme).
-
-Le patient ressent une douleur thoracique.
-
-🌡️ Symptômes cutanés et dermatologiques
-
-Le patient présente des démangeaisons.
-
-Le patient a une éruption cutanée ou des plaques rouges.
-
-Le patient a des boutons remplis de pus ou des croûtes jaunes.
-
-Le patient a des peaux qui pèlent.
-
-Le patient présente des ongles fragiles ou inflammés.
-
-Le patient a des dents ou tâches argentées sur la peau (psoriasis).
-
-Le patient a des patchs décolorés sur la peau.
-
-🤕 Symptômes articulaires et musculaires
-
-Le patient souffre de douleurs articulaires.
-
-Le patient a des crampes musculaires.
-
-Le patient ressent une faiblesse musculaire.
-
-Le patient a des douleurs au dos, au genou ou à la hanche.
-
-Le patient présente une raideur du cou ou des mouvements limités.
-
-Le patient ressent une douleur lors de la marche.
-
-🧠 Symptômes neurologiques / psychologiques
-
-Le patient présente des étourdissements ou une perte d’équilibre.
-
-Le patient a des troubles de la concentration.
-
-Le patient souffre de tristesse, dépression ou irritabilité.
-
-Le patient a des troubles de la parole (bégaiement, lenteur).
-
-Le patient est sujet à des mouvements involontaires ou une perte de coordination.
-
-Le patient se sent confus ou désorienté (altération sensorielle).
-
-🍽️ Symptômes digestifs
-
-Le patient a des ballonnements ou une distension abdominale.
-
-Le patient souffre de constipation ou de diarrhée.
-
-Le patient ressent une brûlure d’estomac ou une acidité gastrique.
-
-Le patient a des ulcères sur la langue.
-
-Le patient a des gaz fréquents.
-
-Le patient présente un sang dans les selles.
-
-💧 Symptômes urinaires / rénaux
-
-Le patient ressent une douleur pendant la miction.
-
-Le patient remarque une urine foncée ou jaune.
-
-Le patient a une fréquence urinaire élevée.
-
-Le patient perçoit une mauvaise odeur d’urine.
-
-Le patient a une sensation d’inconfort dans la vessie.
-
-👁️ Symptômes oculaires / sensoriels
-
-Le patient a des yeux rouges ou irrités.
-
-Le patient souffre de vision floue.
-
-Le patient a des larmoiements fréquents.
-
-Le patient ressent une douleur derrière les yeux.
-
-Le patient a une perte d’odorat.
-
-🩸 Symptômes spécifiques ou rares
-
-Le patient a un jaunissement de la peau ou des yeux (ictère).
-
-Le patient présente une enflure du visage, du cou ou des jambes.
-
-Le patient souffre d’un goitre (thyroïde visible).
-
-Le patient a reçu une transfusion sanguine récente.
-
-Le patient consomme fréquemment de l’alcool.
-
-Le patient a des antécédents familiaux de maladie.
-
-Le patient présente des règles anormales.
+- The recorded test accuracy is 100%, but it is not a reliable measure: 4,616 of the 4,920 rows in the dataset are duplicates, so the same cases appear in both training and test data.
+- Symptoms are found by exact expression, so spelling mistakes and unlisted synonyms are missed.
+- The model always returns a condition, even when no symptom is recognized.
